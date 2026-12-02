@@ -75,6 +75,7 @@ STRINGS = {
         "🛠 <b>Админ-команды CPU Evolution</b>\n\n"
         "{usage}\n\n"
         "/asetrank &lt;номер&gt; — выставить ранг (см. /ranks)\n"
+        "/arankstep [N|reset] — сообщений за ранг (сейчас {step}, по умолчанию {default})\n"
         "/areset confirm — сбросить прогресс\n"
         "/aignore — игнорировать пользователя и обнулить рейтинг\n"
         "/aunignore — снять игнор с пользователя\n"
@@ -95,6 +96,7 @@ STRINGS = {
     "label_user_id": "user_id",
     "label_amount": "Количество",
     "label_rank_number": "Номер ранга",
+    "label_rank_step": "Сообщений за ранг",
     "parse_int_invalid": "{label}: нужно целое число.",
     "parse_int_too_large": "{label}: число слишком большое.",
     "user_not_found": "Пользователь <code>{user_id}</code> пока не найден в базе этого чата.",
@@ -112,6 +114,21 @@ STRINGS = {
     "asetrank_range": "Ранг должен быть от 1 до {ranks_count}.",
     "asetrank_done": (
         "✅ <b>{name}</b>: ранг <b>{rank}</b> (сообщений: {messages})"
+    ),
+    "arankstep_status": (
+        "⚙️ Сейчас: <b>{step}</b> сообщений за ранг. "
+        "По умолчанию: <b>{default}</b>.\n\n"
+        "Использование: /arankstep &lt;N|reset&gt; (от {minimum} до {maximum})."
+    ),
+    "arankstep_done": (
+        "✅ Порог ранга: <b>{step}</b> сообщений. Было: {old}.\n"
+        "Диапазоны рангов обновлены в /ranks."
+    ),
+    "arankstep_reset": (
+        "✅ Порог ранга сброшен на <b>{step}</b> сообщений. Было: {old}."
+    ),
+    "arankstep_range": (
+        "Количество сообщений за ранг должно быть от {minimum} до {maximum}."
     ),
     "areset_confirm": (
         "⚠️ Сброс обнулит прогресс <b>{name}</b>. "

@@ -98,9 +98,12 @@ def env_int(name: str, default: int, minimum: int = 0) -> int:
     return max(minimum, value)
 
 
-MESSAGES_PER_RANK = env_int("MESSAGES_PER_RANK", 100, minimum=1)
 # Hard cap for message counters. Prevents int overflow in SQLite and absurd values.
 MAX_MESSAGES = 10_000_000
+DEFAULT_MESSAGES_PER_RANK = env_int("MESSAGES_PER_RANK", 100, minimum=1)
+MIN_MESSAGES_PER_RANK = 1
+MAX_MESSAGES_PER_RANK = MAX_MESSAGES
+MESSAGES_PER_RANK = DEFAULT_MESSAGES_PER_RANK
 # Anti-spam: minimum seconds between counted messages / public commands per user.
 MESSAGE_COOLDOWN_SECONDS = env_seconds("MESSAGE_COOLDOWN_SECONDS", 2.0)
 COMMAND_COOLDOWN_SECONDS = env_seconds("COMMAND_COOLDOWN_SECONDS", 3.0)
@@ -280,6 +283,30 @@ def set_setting(key: str, value: str) -> None:
         (key, value),
     )
     db.commit()
+
+
+def load_messages_per_rank() -> int:
+    """Load the rank step from DB; fall back to env/default on bad values."""
+    global MESSAGES_PER_RANK
+    try:
+        value = int(get_setting("messages_per_rank", "") or "")
+    except (TypeError, ValueError):
+        value = DEFAULT_MESSAGES_PER_RANK
+    MESSAGES_PER_RANK = max(
+        MIN_MESSAGES_PER_RANK, min(value, MAX_MESSAGES_PER_RANK)
+    )
+    make_rank_card.cache_clear()
+    return MESSAGES_PER_RANK
+
+
+def set_messages_per_rank(value: int) -> int:
+    """Validate, persist and apply the rank step."""
+    global MESSAGES_PER_RANK
+    clamped = max(MIN_MESSAGES_PER_RANK, min(value, MAX_MESSAGES_PER_RANK))
+    set_setting("messages_per_rank", str(clamped))
+    MESSAGES_PER_RANK = clamped
+    make_rank_card.cache_clear()
+    return clamped
 
 
 def _backup_enabled() -> bool:
@@ -804,7 +831,13 @@ ADMIN_USAGE = t("admin_usage")
 
 
 def admin_help_text(user_id: int) -> str:
-    return t("admin_help", usage=ADMIN_USAGE, user_id=user_id)
+    return t(
+        "admin_help",
+        usage=ADMIN_USAGE,
+        user_id=user_id,
+        step=MESSAGES_PER_RANK,
+        default=DEFAULT_MESSAGES_PER_RANK,
+    )
 
 
 # -------------------- IMAGE CARD --------------------
@@ -1185,6 +1218,9 @@ def make_rank_card(display_name: str, messages: int) -> bytes:
     return output.getvalue()
 
 
+load_messages_per_rank()
+
+
 async def send_rank_card(bot: Bot, chat_id: int, user_id: int,
                          display_name: str, messages: int, announce: bool = False,
                          reply_to_message_id: int | None = None,
@@ -1557,6 +1593,62 @@ async def aunignore_command(message: Message):
     await answer_and_expire(
         message,
         t("aunignore_done" if removed else "aunignore_not_found", name=esc_name(name), user_id=user_id),
+        parse_mode="HTML",
+    )
+
+
+@dp.message(Command("arankstep"), IsAdmin())
+async def arankstep_command(message: Message):
+    schedule_delete(message.bot, message.chat.id, message.message_id, delay=BOT_COMMAND_TTL)
+    args = admin_args(message)
+
+    if not args:
+        await answer_and_expire(
+            message,
+            t(
+                "arankstep_status",
+                step=MESSAGES_PER_RANK,
+                default=DEFAULT_MESSAGES_PER_RANK,
+                minimum=MIN_MESSAGES_PER_RANK,
+                maximum=MAX_MESSAGES_PER_RANK,
+            ),
+            parse_mode="HTML",
+        )
+        return
+
+    if args[0].lower() in ("reset", "default"):
+        old = MESSAGES_PER_RANK
+        step = set_messages_per_rank(DEFAULT_MESSAGES_PER_RANK)
+        await answer_and_expire(
+            message,
+            t("arankstep_reset", step=step, old=old),
+            parse_mode="HTML",
+        )
+        return
+
+    try:
+        value = parse_int(args[0], t("label_rank_step"))
+    except AdminUsage as exc:
+        await admin_usage_error(message, exc)
+        return
+
+    if not MIN_MESSAGES_PER_RANK <= value <= MAX_MESSAGES_PER_RANK:
+        await answer_and_expire(
+            message,
+            t(
+                "arankstep_range",
+                minimum=MIN_MESSAGES_PER_RANK,
+                maximum=MAX_MESSAGES_PER_RANK,
+            ),
+            parse_mode="HTML",
+        )
+        return
+
+    old = MESSAGES_PER_RANK
+    step = set_messages_per_rank(value)
+    await answer_and_expire(
+        message,
+        t("arankstep_done", step=step, old=old),
         parse_mode="HTML",
     )
 

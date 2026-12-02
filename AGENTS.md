@@ -58,8 +58,11 @@ docker compose logs -f
   on counted messages. Users in `ignored_users(chat_id,user_id)` are not counted; `/aignore` (admin)
   adds ignore and resets rating to 0, `/aunignore` removes ignore. Public commands use
   `COMMAND_THROTTLE` (`COMMAND_COOLDOWN_SECONDS`) — do not add unthrottled public handlers. Use
-  `announce_rank_up` for any count-changing path. Constants: `MESSAGES_PER_RANK` from env (default
-  100, min 1), `MAX_MESSAGES=10_000_000`, `RANKS` in `ranks.py` (currently 55), messages
+  `announce_rank_up` for any count-changing path. Constants: `DEFAULT_MESSAGES_PER_RANK` from env
+  (default 100, min 1); runtime `MESSAGES_PER_RANK` is loaded from `settings.messages_per_rank` at
+  import (DB wins, env/default is fallback) and changed by `/arankstep` via
+  `set_messages_per_rank`; clamp to 1..`MAX_MESSAGES`. Card cache is cleared on change.
+  `MAX_MESSAGES=10_000_000`, `RANKS` in `ranks.py` (currently 55), messages
   `>= len(RANKS) * MESSAGES_PER_RANK` are `BEYOND_RANK`, progress `messages % MESSAGES_PER_RANK`.
   `parse_int` rejects outside signed 64-bit; `MAX_MESSAGES` caps counters.
 - **Backup:** `/abackup` (admin DM only) configures and triggers backups. State lives in `settings`
@@ -70,9 +73,10 @@ docker compose logs -f
   when enabled and interval elapsed. Recipients must have `/start`ed the bot; `schedule_delete`
   skips private chats so backup documents in DMs are not auto-deleted.
 - **Commands:** public group commands include `/profile`, `/user`, `/ranks`, `/top`, `/id` (plus
-  `/help`, `/start`); admin Telegram commands are `/admin`, `/asetrank`, `/areset`, `/aignore`,
-  `/aunignore`, `/agroup`, `/abackup` (DM-only, `status|now|on|off|interval <hours>`). No duplicate
-  admin/user command names. Keep handler registration before the catch-all counter.
+  `/help`, `/start`); admin Telegram commands are `/admin`, `/asetrank`, `/arankstep` (show/set/reset
+  rank threshold, stored in DB), `/areset`, `/aignore`, `/aunignore`, `/agroup`, `/abackup` (DM-only,
+  `status|now|on|off|interval <hours>`). No duplicate admin/user command names. Keep handler
+  registration before the catch-all counter.
 - **Ranks/cards:** `RANK_STYLES` in `bot.py` must stay parallel to `RANKS` in `ranks.py` (same
   order/length). `draw_cpu` renders an index-based unique illustration per rank using `RANK_STYLES`
   label/colors. Rank-up cards fire on rank-boundary crossings (`/asetrank`, live counter); the final

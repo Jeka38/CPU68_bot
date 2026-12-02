@@ -74,6 +74,7 @@ STRINGS = {
         "🛠 <b>CPU Evolution admin commands</b>\n\n"
         "{usage}\n\n"
         "/asetrank &lt;number&gt; — set rank (see /ranks)\n"
+        "/arankstep [N|reset] — messages per rank (now {step}, default {default})\n"
         "/areset confirm — reset progress\n"
         "/aignore — ignore user and reset rating\n"
         "/aunignore — remove user from ignore list\n"
@@ -94,6 +95,7 @@ STRINGS = {
     "label_user_id": "user_id",
     "label_amount": "Amount",
     "label_rank_number": "Rank number",
+    "label_rank_step": "Messages per rank",
     "parse_int_invalid": "{label}: an integer is required.",
     "parse_int_too_large": "{label}: the number is too large.",
     "user_not_found": "User <code>{user_id}</code> was not found in this chat's database yet.",
@@ -111,6 +113,21 @@ STRINGS = {
     "asetrank_range": "The rank must be from 1 to {ranks_count}.",
     "asetrank_done": (
         "✅ <b>{name}</b>: rank <b>{rank}</b> (messages: {messages})"
+    ),
+    "arankstep_status": (
+        "⚙️ Current: <b>{step}</b> messages per rank. "
+        "Default: <b>{default}</b>.\n\n"
+        "Usage: /arankstep &lt;N|reset&gt; ({minimum} to {maximum})."
+    ),
+    "arankstep_done": (
+        "✅ Rank threshold: <b>{step}</b> messages. Was: {old}.\n"
+        "Rank ranges updated in /ranks."
+    ),
+    "arankstep_reset": (
+        "✅ Rank threshold reset to <b>{step}</b> messages. Was: {old}."
+    ),
+    "arankstep_range": (
+        "Messages per rank must be between {minimum} and {maximum}."
     ),
     "areset_confirm": (
         "⚠️ Reset will wipe <b>{name}</b>'s progress. "
